@@ -50,7 +50,10 @@ defaults:
 
 jobs:
   refresh:
-    runs-on: ubuntu-latest
+    # Pinned for the reason given on the web job in ci.yml: the scheduled run
+    # of 20 November 2026 landed on ubuntu-26.04 and stopped at the Playwright
+    # browser install, after the warehouse had already been built.
+    runs-on: ubuntu-24.04
     timeout-minutes: 345
     steps:
       - uses: actions/checkout@v5
