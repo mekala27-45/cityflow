@@ -297,7 +297,7 @@ jobs:
       # refuses this step after the branch is pushed. The build behind it took
       # hours, so the refusal names the branch to open a pull request from by
       # hand, and the run still fails so the refusal is seen.
-      - uses: peter-evans/create-pull-request@v7
+      - uses: peter-evans/create-pull-request@v8
         id: pr
         if: env.TRIAL_START == ''
         continue-on-error: true
