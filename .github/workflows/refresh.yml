@@ -285,10 +285,24 @@ jobs:
             echo "::notice title=disk::peak ${peak} GB used on /, last sample: ${last}"
           fi
 
-      - uses: peter-evans/create-pull-request@v7
+      # Each refresh gets its own branch. On one shared branch, a scheduled run
+      # force-pushes over a refresh pull request that is still open, and any
+      # commit made on that pull request by hand is lost.
+      - name: name the refresh branch
+        id: branch
         if: env.TRIAL_START == ''
+        run: echo "name=refresh/$(date -u +%Y-%m)-run-${{ github.run_id }}" >> "$GITHUB_OUTPUT"
+
+      # A repository whose settings do not let GitHub Actions open pull requests
+      # refuses this step after the branch is pushed. The build behind it took
+      # hours, so the refusal names the branch to open a pull request from by
+      # hand, and the run still fails so the refusal is seen.
+      - uses: peter-evans/create-pull-request@v8
+        id: pr
+        if: env.TRIAL_START == ''
+        continue-on-error: true
         with:
-          branch: refresh/monthly
+          branch: ${{ steps.branch.outputs.name }}
           title: "chore: refresh the warehouse and re-derive every figure"
           body-path: logs/figure-diff.md
           commit-message: "chore: monthly refresh of the shipped layer"
@@ -303,3 +317,15 @@ jobs:
             RESULTS.md
             ARCHITECTURE.md
             docs/**
+
+      - name: when the pull request was refused
+        if: env.TRIAL_START == '' && steps.pr.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          branch="${{ steps.branch.outputs.name }}"
+          if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
+            echo "::error title=pull request refused::the refreshed figures are on branch $branch. Open a pull request from it by hand, or allow GitHub Actions to create pull requests under Settings, Actions, General."
+          else
+            echo "::error title=pull request refused::the branch $branch was not pushed either. The figure diff is in the log of the step named what moved."
+          fi
+          exit 1
