@@ -121,7 +121,7 @@ Nothing here is typed by hand.
 1,004,405,361 rows at trip grain are summarized into
 150.2 MB that the browser queries, 23 files
 with the largest at 55.2 MB, which is
-6,688,925 trips for every megabyte shipped. The detail lives in
+6,689,167 trips for every megabyte shipped. The detail lives in
 the warehouse and the browser queries conformed aggregates. That is not a
 workaround for a static host, it is how BI works, and
 [ARCHITECTURE.md](ARCHITECTURE.md) says why at length because it is the question

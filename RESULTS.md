@@ -3,8 +3,8 @@
 Every figure on this page was produced by a query against the warehouse and
 substituted into this document by `scripts/check_published_numbers.py`. Nothing
 here was typed by hand, and the gate fails the build if this file and the
-warehouse disagree. Built from commit `240cae6` on
-`2026-10-29T07:45:48.271752+00:00`.
+warehouse disagree. Built from commit `7265274` on
+`2026-12-20T14:30:03.888970+00:00`.
 
 **Provenance.** These figures were measured on the `tlc` backend
 over 48 months, January 2021 to
@@ -26,7 +26,7 @@ any of them, for what the build found in the files before it read a row.
 | Source files | 144 across 3 services and 48 months |
 | Schema vintages exercised | 5 |
 | Rows in `fct_trip` | 1,004,405,361 |
-| Ingest wall time | 1,374 seconds |
+| Ingest wall time | 1,210 seconds |
 | dbt models | 14, with 150 data tests |
 
 The window spans 5 schema vintages rather than one, on purpose.
@@ -185,8 +185,8 @@ search against unpruned optimal partitioning.
 ## 8. The shipped layer
 
 1,004,405,361 rows at trip grain are summarized into
-150.16 MB across 23 files, the largest of them
-55.20 MB against a 95 MB per file
+150.15 MB across 23 files, the largest of them
+55.19 MB against a 95 MB per file
 budget.
 
 | file | rows | MB |
@@ -196,7 +196,7 @@ budget.
 | `agg_duration_dist.parquet` | 4,392 | 0.01 |
 | `agg_fare_distance.parquet` | 7,940 | 0.14 |
 | `agg_hour_of_week.parquet` | 131,115 | 5.15 |
-| `agg_od_flow.parquet` | 4,407,534 | 55.20 |
+| `agg_od_flow.parquet` | 4,407,534 | 55.19 |
 | `agg_zone_hour.parquet` | 1,235,387 | 39.25 |
 | `detail_2024_06.parquet` | 3,439,819 | 49.68 |
 | `dim_date.parquet` | 1,463 | 0.01 |
@@ -229,21 +229,21 @@ no network, no WebAssembly.
 
 | panel | query | rows returned | p50 ms | p95 ms | p99 ms | file MB | row groups | pruned |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| pulse | KPI tiles, whole window | 1 | 25.89 | 26.23 | 26.26 | 39.25 | 19 | 0 percent |
-| pulse | Daily volume with trend | 4,386 | 4.57 | 4.72 | 4.82 | 0.28 | 1 | 0 percent |
-| pulse | Hour of week grid | 168 | 1.87 | 2.35 | 2.44 | 5.15 | 3 | 0 percent |
-| pulse | Hour of week, one service | 168 | 1.64 | 1.76 | 1.98 | 5.15 | 3 | 33 percent |
-| geography | Choropleth, trips by zone | 263 | 4.89 | 5.04 | 5.56 | 39.25 | 19 | 0 percent |
-| geography | One zone drilled, every hour | 24 | 2.15 | 2.53 | 2.54 | 39.25 | 19 | 68 percent |
-| geography | Top origin destination flows | 150 | 59.31 | 59.86 | 59.94 | 55.20 | 68 | 0 percent |
-| geography | Flows out of one zone | 260 | 2.47 | 2.66 | 2.75 | 55.20 | 68 | 88 percent |
-| behavior | Duration ridgeline | 1,464 | 1.68 | 1.71 | 1.72 | 0.01 | 1 | 0 percent |
-| behavior | Fare against distance hexbin | 2,754 | 3.35 | 3.51 | 3.62 | 0.14 | 1 | 0 percent |
-| mix | Service share by month | 147 | 16.60 | 16.84 | 16.93 | 39.25 | 19 | 0 percent |
-| geography | Detail month, one zone at trip grain | 500 | 10.59 | 11.11 | 11.44 | 49.68 | 28 | 86 percent |
+| pulse | KPI tiles, whole window | 1 | 23.57 | 24.08 | 24.34 | 39.25 | 19 | 0 percent |
+| pulse | Daily volume with trend | 4,386 | 4.14 | 4.39 | 4.52 | 0.28 | 1 | 0 percent |
+| pulse | Hour of week grid | 168 | 2.14 | 2.26 | 2.31 | 5.15 | 3 | 0 percent |
+| pulse | Hour of week, one service | 168 | 1.82 | 1.87 | 1.88 | 5.15 | 3 | 33 percent |
+| geography | Choropleth, trips by zone | 263 | 4.65 | 4.72 | 4.73 | 39.25 | 19 | 0 percent |
+| geography | One zone drilled, every hour | 24 | 2.26 | 2.50 | 3.29 | 39.25 | 19 | 68 percent |
+| geography | Top origin destination flows | 150 | 51.48 | 51.81 | 51.87 | 55.19 | 68 | 0 percent |
+| geography | Flows out of one zone | 260 | 2.35 | 2.43 | 2.52 | 55.19 | 68 | 88 percent |
+| behavior | Duration ridgeline | 1,464 | 1.53 | 1.56 | 1.58 | 0.01 | 1 | 0 percent |
+| behavior | Fare against distance hexbin | 2,754 | 3.01 | 3.07 | 3.23 | 0.14 | 1 | 0 percent |
+| mix | Service share by month | 147 | 14.56 | 14.70 | 14.77 | 39.25 | 19 | 0 percent |
+| geography | Detail month, one zone at trip grain | 500 | 9.79 | 10.11 | 10.64 | 49.68 | 28 | 86 percent |
 
-Median p95 across the panel queries is 4.72 ms and the
-slowest is 59.86 ms.
+Median p95 across the panel queries is 4.39 ms and the
+slowest is 51.81 ms.
 
 The pruning column is the interesting one. It is computed from the parquet
 footer, not from a timing: for each query's filter it reads the column
@@ -259,13 +259,13 @@ read is a file read. The Playwright smoke test counts the range requests
 DuckDB-WASM issues in the browser and `scripts/bench_queries.py` folds that log
 into the table above. Over the 6 panel queries whose
 browser traffic was captured, DuckDB-WASM pulled
-30,000,076 bytes in 289 range
-requests from files totalling 100,027,616 bytes on disk.
-That is 30.0 percent of the bytes those files
+30,271,717 bytes in 290 range
+requests from files totalling 100,024,019 bytes on disk.
+That is 30.3 percent of the bytes those files
 contain, and zero whole file reads.
 
 The clearest single case is the Hour of week grid query, which
-fetched 694.8 KB from a
+fetched 694.9 KB from a
 5.15 MB file. Nothing about that is a property of
 DuckDB: it is a property of having sorted the file on the column the query
 filters, so the row groups the query does not need are skippable from the
