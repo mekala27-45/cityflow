@@ -238,7 +238,7 @@ export function ZoneChoropleth() {
     <ChartCard
       testId="chart-zone-choropleth"
       title="Pickups by zone"
-      subtitle="Every taxi zone the source can place, shaded by the trips that started there."
+      subtitle="Pickup counts cover whole months, including the first and last months in the date range."
       legend={
         <RampLegend
           colors={ramp}
@@ -254,7 +254,7 @@ export function ZoneChoropleth() {
       chart={
         <>
           <div
-            className="mb-2 flex flex-wrap items-center gap-2 rounded border px-3 py-2 text-xs"
+            className="mb-2 flex min-w-0 flex-wrap items-center gap-2 rounded border px-3 py-2 text-xs"
             style={{ background: 'var(--panel-raised)', borderColor: 'var(--border)' }}
           >
             <label className="flex min-w-0 flex-1 basis-56 items-center gap-2">
@@ -264,7 +264,7 @@ export function ZoneChoropleth() {
                 value={selectedId ?? ''}
                 disabled={!choices.length}
                 onChange={(event) => setSelectedId(event.target.value ? Number(event.target.value) : null)}
-                className="min-w-0 flex-1 rounded border px-2 py-1.5"
+                className="w-0 min-w-0 flex-1 rounded border px-2 py-1.5"
                 style={{ background: 'var(--panel)', color: 'var(--text)', borderColor: 'var(--border)' }}
               >
                 <option value="">All mapped zones</option>

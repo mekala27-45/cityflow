@@ -337,6 +337,8 @@ test.describe('cityflow dashboard', () => {
     expect(totals[0]).toBeGreaterThan(totals[1]!);
     const tile = page.getByTestId('kpi-trips-value');
     const before = await tile.innerText();
+    await picker.press('ArrowDown');
+    await expect(picker).not.toHaveValue('');
     await picker.selectOption('132');
     await expect(output).toHaveText(all!);
     await expect(tile).toHaveText(before);
@@ -344,6 +346,11 @@ test.describe('cityflow dashboard', () => {
     await page.getByTestId('filter-service-fhvhv').click();
     await expect(output).toHaveText(metered!);
     await expect(picker).toHaveValue('132');
+    const manhattan = page.getByTestId('filter-borough-Manhattan');
+    await manhattan.click();
+    await expect(output).toHaveText('Outside the selected boroughs');
+    await manhattan.click();
+    await expect(output).toHaveText(metered!);
     await map.getByRole('button', { name: 'Table' }).click();
     await expect(map.locator('table')).toBeVisible();
     await map.getByRole('button', { name: 'Chart' }).click();
@@ -379,6 +386,15 @@ test.describe('cityflow dashboard', () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow, 'the page scrolls sideways at phone width').toBeLessThanOrEqual(1);
+
+    const picker = page.getByRole('combobox', { name: 'Pin zone' });
+    await picker.selectOption('132');
+    await expect(page.getByTestId('zone-readout')).toHaveText(/[\d,]+ pickups/);
+    const pinnedOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(pinnedOverflow, 'the pinned map overflows the phone').toBeLessThanOrEqual(1);
+    await page.getByRole('button', { name: 'Clear pin' }).click();
 
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(600);
