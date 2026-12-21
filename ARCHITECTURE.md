@@ -280,7 +280,7 @@ filter, how many row groups could be skipped outright:
 filter that prunes, and the best of them skips
 88 percent of its file's row groups. Latency there
 is a lower bound with no network and no WebAssembly, and it sits at
-4.39 ms at the median p95, 51.81 ms
+3.73 ms at the median p95, 51.81 ms
 at the worst.
 
 Bytes over the wire cannot be measured locally, because a local read is a file

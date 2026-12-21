@@ -242,7 +242,7 @@ no network, no WebAssembly.
 | mix | Service share by month | 147 | 14.56 | 14.70 | 14.77 | 39.25 | 19 | 0 percent |
 | geography | Detail month, one zone at trip grain | 500 | 9.79 | 10.11 | 10.64 | 49.68 | 28 | 86 percent |
 
-Median p95 across the panel queries is 4.39 ms and the
+Median p95 across the panel queries is 3.73 ms and the
 slowest is 51.81 ms.
 
 The pruning column is the interesting one. It is computed from the parquet

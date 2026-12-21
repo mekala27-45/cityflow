@@ -173,7 +173,7 @@
     "geojson_features": 263,
     "bench_queries": 12,
     "bench_p95_max_ms": 51.81,
-    "bench_p95_median_ms": 4.39,
+    "bench_p95_median_ms": 3.73,
     "bench_queries_pruned": 4,
     "bench_best_pruning_pct": 88.0,
     "bench_browser_queries": 6,

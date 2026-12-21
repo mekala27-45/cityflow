@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import statistics
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -371,9 +372,7 @@ def build_manifest(
             )
         claims["bench_queries"] = len(bench)
         claims["bench_p95_max_ms"] = round(max(b["p95_ms"] for b in bench), 2)
-        claims["bench_p95_median_ms"] = round(
-            sorted(b["p95_ms"] for b in bench)[len(bench) // 2], 2
-        )
+        claims["bench_p95_median_ms"] = round(statistics.median(b["p95_ms"] for b in bench), 2)
         pruning = [b for b in bench if b["pruned_pct"] > 0]
         claims["bench_queries_pruned"] = len(pruning)
         claims["bench_best_pruning_pct"] = (

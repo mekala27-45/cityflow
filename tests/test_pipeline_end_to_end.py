@@ -1088,7 +1088,10 @@ def test_the_manifest_counts_what_dbt_built_rather_than_asserting_it(
 
     bench = published.paths.shipped / "bench.json"
     assert bench_queries.main(["--repeats", "1", "--json", str(bench)]) == 0
-    measured = json.loads(bench.read_text(encoding="utf-8"))
+    # Two known latencies separate the median from the upper middle value.
+    measured = json.loads(bench.read_text(encoding="utf-8"))[:2]
+    measured[0]["p95_ms"] = 8.0
+    measured[1]["p95_ms"] = 2.0
     measured[0]["browser_bytes"] = 68_000
     measured[0]["browser_requests"] = 3
     measured[1]["browser_bytes"] = 4_096
@@ -1120,7 +1123,8 @@ def test_the_manifest_counts_what_dbt_built_rather_than_asserting_it(
         assert claims["geojson_features"] == 1
 
         assert claims["bench_queries"] == len(measured)
-        assert claims["bench_p95_max_ms"] >= claims["bench_p95_median_ms"]
+        assert claims["bench_p95_max_ms"] == 8.0
+        assert claims["bench_p95_median_ms"] == 5.0
         assert claims["bench_browser_queries"] == 2
         assert claims["bench_browser_bytes"] == 72_096
         assert claims["bench_browser_requests"] == 5
