@@ -11,7 +11,9 @@ browser by DuckDB-WASM over HTTP range requests.
 [Data decisions](docs/data.md) · [Metric layer](docs/metrics.md) ·
 [Statistics](docs/statistics.md) · [Runbook](docs/runbook.md)
 
-No key, no server, no setup. The demo is a static page.
+Open **Geography** and pin **JFK Airport** on the pickup map. Turn off the
+for-hire service to see how the pickup count changes. You can also choose a
+zone with the keyboard. The pin stays in place as you change the filters.
 
 ![The hour of week grid and the flow map, both answering live queries](docs/demo.gif)
 
@@ -121,7 +123,7 @@ Nothing here is typed by hand.
 1,004,405,361 rows at trip grain are summarized into
 150.2 MB that the browser queries, 23 files
 with the largest at 55.2 MB, which is
-6,689,167 trips for every megabyte shipped. The detail lives in
+6,689,179 trips for every megabyte shipped. The detail lives in
 the warehouse and the browser queries conformed aggregates. That is not a
 workaround for a static host, it is how BI works, and
 [ARCHITECTURE.md](ARCHITECTURE.md) says why at length because it is the question

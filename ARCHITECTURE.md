@@ -362,7 +362,7 @@ The constraint is visible in the design rather than bolted onto it.
 
 The result is 1,004,405,361 fact rows summarised into
 150.15 MB across 23 files, which is
-6,689,167 fact rows for every megabyte a reader downloads.
+6,689,179 fact rows for every megabyte a reader downloads.
 The per file breakdown is in [RESULTS.md](RESULTS.md).
 
 ## Where each gate sits
