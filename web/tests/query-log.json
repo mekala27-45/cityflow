@@ -1,7 +1,7 @@
 [
   {
     "label": "Choropleth, trips by zone",
-    "bytes": 6100850,
+    "bytes": 6101158,
     "requests": 62
   },
   {
@@ -16,17 +16,17 @@
   },
   {
     "label": "Fare against distance hexbin",
-    "bytes": 155746,
+    "bytes": 156348,
     "requests": 6
   },
   {
     "label": "Hour of week grid",
-    "bytes": 711513,
+    "bytes": 711554,
     "requests": 9
   },
   {
     "label": "Top origin destination flows",
-    "bytes": 22935386,
-    "requests": 206
+    "bytes": 23206076,
+    "requests": 207
   }
 ]

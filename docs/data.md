@@ -498,4 +498,4 @@ hole and reads as a smooth decline. Flagging the gap lets the panel break the
 line instead of drawing through it. It also keeps the byte count and the elapsed
 seconds per ingest, so the panel can say whether a month is small because the
 source was small or because the read was cut short. This build spent
-1,374 seconds in ingest across every month.
+1,210 seconds in ingest across every month.

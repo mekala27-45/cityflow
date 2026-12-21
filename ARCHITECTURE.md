@@ -14,8 +14,8 @@ current value and no second copy to drift.
 ## The question
 
 The warehouse holds 1,004,405,361 trip rows. The dashboard queries
-150.16 MB of parquet spread over 23 files, the
-largest of which is 55.20 MB. DuckDB-WASM can read parquet
+150.15 MB of parquet spread over 23 files, the
+largest of which is 55.19 MB. DuckDB-WASM can read parquet
 over HTTP range requests, and the fact table is parquet. So why is there a layer
 in between?
 
@@ -280,16 +280,16 @@ filter, how many row groups could be skipped outright:
 filter that prunes, and the best of them skips
 88 percent of its file's row groups. Latency there
 is a lower bound with no network and no WebAssembly, and it sits at
-4.72 ms at the median p95, 59.86 ms
+3.73 ms at the median p95, 51.81 ms
 at the worst.
 
 Bytes over the wire cannot be measured locally, because a local read is a file
 read. The Playwright smoke test counts the range requests DuckDB-WASM actually
 issues and the bench script folds that log in. Across the panel queries whose
 browser traffic was captured, DuckDB-WASM pulled
-30.0 percent of the bytes those files contain and
+30.3 percent of the bytes those files contain and
 read no file whole. The sharpest single case is the
-Hour of week grid query, which fetched 694.8
+Hour of week grid query, which fetched 694.9
 KB out of a 5.15 MB file. Nothing about that is a
 property of DuckDB. It is a property of having sorted the file on the column the
 query filters. The full table is in [RESULTS.md](RESULTS.md).
@@ -343,7 +343,7 @@ The constraint is visible in the design rather than bolted onto it.
   a chart that never shows a zone. At borough grain it is
   5.15 MB.
 - The largest shipped file is `agg_od_flow.parquet` at
-  55.20 MB over
+  55.19 MB over
   4,407,534 rows, because an origin to destination matrix
   is quadratic in zones and there is no coarser grain that still answers the
   question the flow map asks. It is the file to watch as the window grows.
@@ -361,8 +361,8 @@ The constraint is visible in the design rather than bolted onto it.
   scoped to say so explicitly rather than leaving it to be argued about later.
 
 The result is 1,004,405,361 fact rows summarised into
-150.16 MB across 23 files, which is
-6,688,925 fact rows for every megabyte a reader downloads.
+150.15 MB across 23 files, which is
+6,689,167 fact rows for every megabyte a reader downloads.
 The per file breakdown is in [RESULTS.md](RESULTS.md).
 
 ## Where each gate sits
