@@ -92,10 +92,10 @@
     "mb.metric_catalog_json": 0.01,
     "mb.zones_geojson": 0.2,
     "shipped_files": 23,
-    "shipped_bytes": 150154019,
+    "shipped_bytes": 150153748,
     "shipped_mb": 150.15,
     "largest_shipped_mb": 55.19,
-    "summarization_ratio": 6689167.3,
+    "summarization_ratio": 6689179.4,
     "threshold.period_tolerance_days": 2,
     "threshold.max_implied_speed_mph": 80.0,
     "threshold.max_trip_hours": 12.0,
@@ -347,7 +347,7 @@
     {
       "file": "lineage.json",
       "rows": null,
-      "bytes": 11376
+      "bytes": 11105
     },
     {
       "file": "manifest.json",

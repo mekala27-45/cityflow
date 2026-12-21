@@ -22,7 +22,7 @@
       "name": "dim_zone",
       "type": "model",
       "layer": "marts",
-      "description": "One row per TLC taxi zone, 265 of them, 260 with a polygon. Two separate things make a zone unmappable and the map has to tell them apart. is_unknown marks zones 264 and 265, the TLC's codes for a location that was never resolved: real trips, real money, no place. has_geometry false with is_unknown false marks zones 57, 104 and 105, real places the trip records can name that the shapefile does not carry. Anything drawn on a map filters on has_geometry; anything reporting unresolved location reads is_unknown. Neither is ever dropped from a total.",
+      "description": "One row per TLC taxi zone. Codes 264 and 265 mark unknown locations and never have a polygon. For named zones, geometry depends on the shapefile version. Use has_geometry to draw the map and is_unknown to count trips without a resolved location. Keep all zones in the trip totals.",
       "depends_on": [
         "model.cityflow.stg_zones"
       ]

@@ -11,7 +11,9 @@ browser by DuckDB-WASM over HTTP range requests.
 [Data decisions](docs/data.md) · [Metric layer](docs/metrics.md) ·
 [Statistics](docs/statistics.md) · [Runbook](docs/runbook.md)
 
-No key, no server, no setup. The demo is a static page.
+Open **Geography** and pin **JFK Airport** on the pickup map. Turn off the
+for-hire service to see how the pickup count changes. You can also choose a
+zone with the keyboard. The pin stays in place as you change the filters.
 
 ![The hour of week grid and the flow map, both answering live queries](docs/demo.gif)
 

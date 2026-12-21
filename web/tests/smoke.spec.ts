@@ -312,6 +312,54 @@ test.describe('cityflow dashboard', () => {
     testInfo.annotations.push({ type: 'queryLogEntries', description: String(written) });
   });
 
+  test('pins a pickup zone and follows the service filter without changing the window', async ({ page }) => {
+    await page.goto('./', { waitUntil: 'domcontentloaded' });
+    await waitForEngine(page);
+    await page.locator('#geography').scrollIntoViewIfNeeded();
+    const map = page.getByTestId('chart-zone-choropleth');
+    const picker = map.getByRole('combobox', { name: 'Pin zone' });
+    const output = map.getByTestId('zone-readout');
+    await expect(picker).toBeEnabled();
+    await expect(picker.locator('option[value="264"], option[value="265"]')).toHaveCount(0);
+
+    // Compare both states with an independent sum over JFK's monthly pickup rows.
+    const totals = await page.evaluate(async () => {
+      const run = window.__cityflowQuery;
+      if (!run) throw new Error('The query engine is unavailable');
+      const [row] = await run(
+        `select sum(trips) as total,
+                sum(trips) filter (where service <> 'fhvhv') as metered
+         from 'agg_zone_hour.parquet' where pu_zone_id = 132`,
+      ) as { total: number; metered: number }[];
+      return [Number(row!.total), Number(row!.metered)];
+    });
+    const [all, metered] = totals.map((n) => `${n.toLocaleString('en-US')} pickups`);
+    expect(totals[0]).toBeGreaterThan(totals[1]!);
+    const tile = page.getByTestId('kpi-trips-value');
+    const before = await tile.innerText();
+    await picker.press('ArrowDown');
+    await expect(picker).not.toHaveValue('');
+    await picker.selectOption('132');
+    await expect(output).toHaveText(all!);
+    await expect(tile).toHaveText(before);
+
+    await page.getByTestId('filter-service-fhvhv').click();
+    await expect(output).toHaveText(metered!);
+    await expect(picker).toHaveValue('132');
+    const manhattan = page.getByTestId('filter-borough-Manhattan');
+    await manhattan.click();
+    await expect(output).toHaveText('Outside the selected boroughs');
+    await manhattan.click();
+    await expect(output).toHaveText(metered!);
+    await map.getByRole('button', { name: 'Table' }).click();
+    await expect(map.locator('table')).toBeVisible();
+    await map.getByRole('button', { name: 'Chart' }).click();
+    await expect(output).toHaveText(metered!);
+    await map.getByRole('button', { name: 'Clear pin' }).click();
+    await expect(picker).toHaveValue('');
+    await expect(output).toContainText('Select a zone');
+  });
+
   test('captures each panel', async ({ page }) => {
     await page.goto('./', { waitUntil: 'domcontentloaded' });
     await waitForEngine(page);
@@ -338,6 +386,15 @@ test.describe('cityflow dashboard', () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow, 'the page scrolls sideways at phone width').toBeLessThanOrEqual(1);
+
+    const picker = page.getByRole('combobox', { name: 'Pin zone' });
+    await picker.selectOption('132');
+    await expect(page.getByTestId('zone-readout')).toHaveText(/[\d,]+ pickups/);
+    const pinnedOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(pinnedOverflow, 'the pinned map overflows the phone').toBeLessThanOrEqual(1);
+    await page.getByRole('button', { name: 'Clear pin' }).click();
 
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(600);

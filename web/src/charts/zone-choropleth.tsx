@@ -7,7 +7,7 @@ import {
   type Map as MapLibreMap,
   type MapGeoJSONFeature,
 } from 'maplibre-gl';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '@/components/app-context';
 import { ChartCard } from '@/components/chart-card';
 import { DataTable } from '@/components/data-table';
@@ -16,7 +16,7 @@ import { MapCanvas } from '@/components/map-canvas';
 import { useQuery } from '@/hooks/use-query';
 import { useZoneGeometry, type ZoneCollection } from '@/hooks/use-zone-geometry';
 import { compactCount, percent } from '@/lib/format';
-import { sequentialRamp } from '@/lib/palette';
+import { INK, sequentialRamp, SURFACE } from '@/lib/palette';
 import { zoneHourAgg, type Filters } from '@/lib/sql';
 import { buildZoneRankSql, type ZoneRankRow } from './zone-queries';
 import type { MetricCatalog } from '@/lib/metrics';
@@ -25,7 +25,6 @@ interface ExclusionRow {
   unknown_zone_share: number;
   unknown_trips: number;
   all_trips: number;
-  placeable_zones: number;
   zones_without_geometry: number;
 }
 
@@ -40,7 +39,6 @@ function buildExclusionSql(catalog: MetricCatalog, filters: Filters): string {
 select ${catalog.projection('unknown_zone_share')},
        sum(${metric.numerator}) as unknown_trips,
        sum(${metric.denominator}) as all_trips,
-       (select count(*) from 'dim_zone.parquet' where not is_unknown) as placeable_zones,
        (select count(*) from 'dim_zone.parquet' where not is_unknown and not has_geometry) as zones_without_geometry
 from agg`;
 }
@@ -50,6 +48,24 @@ export function ZoneChoropleth() {
   const geo = useZoneGeometry();
   const mapRef = useRef<MapLibreMap | null>(null);
   const popupRef = useRef<Popup | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const selectedRef = useRef<number | null>(null);
+  const choices = useMemo(
+    () => (geo?.features ?? []).map((feature) => feature.properties)
+      .sort((a, b) => a.zone.localeCompare(b.zone, 'en-US') || a.zone_id - b.zone_id),
+    [geo],
+  );
+
+  // A pin only changes two layer filters. It never issues another warehouse query
+  // or sends the entire geometry back to the map worker.
+  useEffect(() => {
+    selectedRef.current = selectedId;
+    const map = mapRef.current;
+    if (!map?.getLayer('pin-edge')) return;
+    for (const layer of ['pin-halo', 'pin-edge']) {
+      map.setFilter(layer, ['==', ['get', 'zone_id'], selectedId ?? -1]);
+    }
+  }, [selectedId]);
 
   const zoneSql = useMemo(
     () => (catalog && engineReady ? buildZoneRankSql(catalog, filters) : null),
@@ -68,6 +84,18 @@ export function ZoneChoropleth() {
     [bootstrap],
   );
   const rows = zones.rows ?? fallback;
+  const selected = choices.find((z) => z.zone_id === selectedId);
+  const pinnedRow = zones.rows?.find((row) => Number(row.zone_id) === selectedId);
+
+  function pinLabel(): string {
+    if (!selected) return 'Select a zone or click the map.';
+    if (filters.boroughs.length && !filters.boroughs.includes(selected.borough)) {
+      return 'Outside the selected boroughs';
+    }
+    if (zones.loading || !zones.rows) return 'Updating pickups…';
+    if (!pinnedRow) return 'No pickups match these filters';
+    return `${Number(pinnedRow.trips).toLocaleString('en-US')} pickups`;
+  }
 
   const ramp = useMemo(() => sequentialRamp(theme), [theme]);
   const max = rows.reduce((acc, r) => Math.max(acc, Number(r.trips)), 0);
@@ -115,7 +143,8 @@ export function ZoneChoropleth() {
         // The expression has to be reapplied, not just the data: the edges move
         // with the filter, and a ramp frozen at layer creation is a ramp built
         // from whatever the first, often empty, result set implied.
-        if (breaks.length > 0) map.setPaintProperty('zone-fill', 'fill-color', fillColor);
+        map.setPaintProperty('zone-fill', 'fill-color', breaks.length ? fillColor : ramp[0]!);
+        popupRef.current?.remove();
         return;
       }
 
@@ -140,27 +169,55 @@ export function ZoneChoropleth() {
         paint: { 'line-color': gap, 'line-width': 0.7, 'line-opacity': 0.6 },
       });
 
+      // Opposing strokes keep the boundary legible on both ends of the ramp.
+      for (const [id, color, width] of [
+        ['pin-halo', SURFACE[theme], 6],
+        ['pin-edge', INK[theme].text, 3],
+      ] as const) {
+        map.addLayer({
+          id,
+          type: 'line',
+          source: 'zones',
+          filter: ['==', ['get', 'zone_id'], selectedRef.current ?? -1],
+          paint: { 'line-color': color, 'line-width': width },
+        });
+      }
+
+      map.on('click', 'zone-fill', (event) => {
+        const id = Number(event.features?.[0]?.properties.zone_id);
+        if (Number.isInteger(id)) setSelectedId(id);
+      });
       map.on('mousemove', 'zone-fill', (event) => {
         const feature = event.features?.[0] as MapGeoJSONFeature | undefined;
         if (!feature) return;
         map.getCanvas().style.cursor = 'pointer';
         const props = feature.properties as { zone: string; borough: string; trips: number };
-        const html = `<strong>${props.zone}</strong><br>${props.borough}<br>${Number(props.trips).toLocaleString('en-US')} trips`;
+        const content = document.createElement('div');
+        const name = document.createElement('strong');
+        name.textContent = props.zone;
+        content.append(name, document.createElement('br'), props.borough, document.createElement('br'),
+          `${Number(props.trips).toLocaleString('en-US')} trips`);
         const popup =
           popupRef.current ?? (popupRef.current = new Popup({ closeButton: false, closeOnClick: false, offset: 8 }));
-        popup.setLngLat(event.lngLat).setHTML(html).addTo(map);
+        popup.setLngLat(event.lngLat).setDOMContent(content).addTo(map);
       });
       map.on('mouseleave', 'zone-fill', () => {
         map.getCanvas().style.cursor = '';
         popupRef.current?.remove();
       });
     },
-    [geo, rows, breaks, ramp],
+    [geo, rows, breaks, ramp, theme],
   );
 
   const onReady = useCallback(
     (map: MapLibreMap) => {
       mapRef.current = map;
+      map.once('remove', () => {
+        if (mapRef.current === map) {
+          mapRef.current = null;
+          popupRef.current = null;
+        }
+      });
       paint(map);
     },
     [paint],
@@ -168,7 +225,9 @@ export function ZoneChoropleth() {
 
   useEffect(() => {
     const map = mapRef.current;
-    if (map && map.isStyleLoaded()) paint(map);
+    // onReady only supplies a loaded style. A pending source update can
+    // temporarily make isStyleLoaded() false during rapid filter changes.
+    if (map) paint(map);
   }, [paint]);
 
   const excluded = exclusion.rows?.[0];
@@ -179,7 +238,7 @@ export function ZoneChoropleth() {
     <ChartCard
       testId="chart-zone-choropleth"
       title="Pickups by zone"
-      subtitle="Every taxi zone the source can place, shaded by the trips that started there."
+      subtitle="Pickup counts cover whole months, including the first and last months in the date range."
       legend={
         <RampLegend
           colors={ramp}
@@ -193,26 +252,62 @@ export function ZoneChoropleth() {
       error={zones.error}
       durationMs={zones.durationMs}
       chart={
-        <MapCanvas
-          testId="map-choropleth"
-          height={420}
-          ariaLabel="Choropleth of trips by pickup zone"
-          onReady={onReady}
-          overlay={
-            <div
-              data-testid="choropleth-exclusion"
-              className="pointer-events-none absolute inset-x-2 bottom-2 rounded border px-2 py-1.5 text-[11px] leading-snug"
-              style={{ background: 'var(--panel)', borderColor: 'var(--status-warn)', color: 'var(--text-muted)' }}
-            >
-              <strong style={{ color: 'var(--text)' }}>Unknown locations are not on this map.</strong> Zone
-              ids 264 and 265 are the TLC&apos;s own codes for a trip whose location was never recorded. They
-              have no geometry, so they cannot be drawn, but they carry real volume:{' '}
-              {excludedShare === null ? 'share loading' : percent(excludedShare, 2)} of trips in this window
-              {excludedTrips === null ? '' : `, ${compactCount(excludedTrips)} trips`}. They stay in every
-              total on this page and are excluded only from geography.
-            </div>
-          }
-        />
+        <>
+          <div
+            className="mb-2 flex min-w-0 flex-wrap items-center gap-2 rounded border px-3 py-2 text-xs"
+            style={{ background: 'var(--panel-raised)', borderColor: 'var(--border)' }}
+          >
+            <label className="flex min-w-0 flex-1 basis-56 items-center gap-2">
+              <span className="shrink-0 font-medium">Pin zone</span>
+              <select
+                aria-label="Pin zone"
+                value={selectedId ?? ''}
+                disabled={!choices.length}
+                onChange={(event) => setSelectedId(event.target.value ? Number(event.target.value) : null)}
+                className="w-0 min-w-0 flex-1 rounded border px-2 py-1.5"
+                style={{ background: 'var(--panel)', color: 'var(--text)', borderColor: 'var(--border)' }}
+              >
+                <option value="">All mapped zones</option>
+                {choices.map((z) => (
+                  <option key={z.zone_id} value={z.zone_id}>{z.zone} · {z.borough} ({z.zone_id})</option>
+                ))}
+              </select>
+            </label>
+            <output data-testid="zone-readout" className="font-medium tabular-nums" aria-live="polite">
+              {pinLabel()}
+            </output>
+            {selected ? (
+              <button
+                type="button"
+                onClick={() => setSelectedId(null)}
+                className="rounded border px-2 py-1.5"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                Clear pin
+              </button>
+            ) : null}
+          </div>
+          <MapCanvas
+            testId="map-choropleth"
+            height={420}
+            ariaLabel="Choropleth of trips by pickup zone"
+            onReady={onReady}
+            overlay={
+              <div
+                data-testid="choropleth-exclusion"
+                className="pointer-events-none absolute inset-x-2 bottom-2 rounded border px-2 py-1.5 text-[11px] leading-snug"
+                style={{ background: 'var(--panel)', borderColor: 'var(--status-warn)', color: 'var(--text-muted)' }}
+              >
+                <strong style={{ color: 'var(--text)' }}>Unknown locations are not on this map.</strong> Zone
+                ids 264 and 265 are the TLC&apos;s own codes for a trip whose location was never recorded. They
+                have no geometry, so they cannot be drawn, but they carry real volume:{' '}
+                {excludedShare === null ? 'share loading' : percent(excludedShare, 2)} of trips in this window
+                {excludedTrips === null ? '' : `, ${compactCount(excludedTrips)} trips`}. They stay in every
+                total on this page and are excluded only from geography.
+              </div>
+            }
+          />
+        </>
       }
       table={
         <DataTable
@@ -227,13 +322,11 @@ export function ZoneChoropleth() {
       }
       footnote={
         <>
-          The style has no external sources: there is no tile server, no basemap and no font fetch, so the
-          page works from a static host with no network beyond its own origin. Geometry comes from
-          zones.geojson, which holds {geo?.features.length ?? 260} shapes
-          {excluded
-            ? ` for the ${Number(excluded.placeable_zones)} zones that have a borough, leaving ${Number(excluded.zones_without_geometry)} with no shape to draw`
+          {geo ? `The map draws ${geo.features.length} zones from zones.geojson. ` : ''}
+          {excluded && Number(excluded.zones_without_geometry) > 0
+            ? `${Number(excluded.zones_without_geometry)} named zones have no shape. Their trips remain in the table and totals. `
             : ''}
-          . Those zones keep their trips in the table view and in every total.
+          Pinning a zone leaves the citywide filters unchanged. All map data loads from this site.
         </>
       }
     />

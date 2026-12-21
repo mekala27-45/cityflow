@@ -25,15 +25,14 @@ seeds:
                 values: ["Yellow Zone", "Boro Zone", "Airports", "EWR", "N/A"]
       - name: has_geometry
         description: >
-          Whether the zone has a polygon at all. False for the two unknown codes
-          and for the three zones the shapefile does not carry.
+          True when this version of the shapefile supplies at least one
+          polygon for the zone. The two unknown codes have no geometry.
         data_tests:
           - not_null
       - name: part_count
         description: >
-          How many polygon records the zone was assembled from before the
-          dissolve: one for most zones, two for zone 56, three for zone 103 and
-          zero where there is no geometry at all.
+          Number of source polygons for this ID before the dissolve. A zone
+          with no geometry has zero parts.
         data_tests:
           - not_null
 
