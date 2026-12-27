@@ -87,6 +87,16 @@ export function ZoneChoropleth() {
   const selected = choices.find((z) => z.zone_id === selectedId);
   const pinnedRow = zones.rows?.find((row) => Number(row.zone_id) === selectedId);
 
+  // Never suggest bootstrap zones while a filtered warehouse query is pending.
+  const leaders = useMemo(() => {
+    if (zones.loading || zones.error || !zones.rows) return [];
+    const mapped = new Set(choices.map((z) => z.zone_id));
+    return zones.rows
+      .filter((row) => mapped.has(Number(row.zone_id)) && Number(row.trips) > 0)
+      .sort((a, b) => Number(b.trips) - Number(a.trips) || Number(a.zone_id) - Number(b.zone_id))
+      .slice(0, 3);
+  }, [choices, zones.loading, zones.error, zones.rows]);
+
   function pinLabel(): string {
     if (!selected) return 'Select a zone or click the map.';
     if (filters.boroughs.length && !filters.boroughs.includes(selected.borough)) {
@@ -287,6 +297,37 @@ export function ZoneChoropleth() {
               </button>
             ) : null}
           </div>
+          {leaders.length > 0 ? (
+            <div className="mb-3" role="group" aria-label="Busiest mapped pickup zones">
+              <p className="mb-2 text-xs" style={{ color: 'var(--text-muted)' }}>
+                Busiest mapped zones for these filters · Select to pin
+              </p>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {leaders.map((row, index) => {
+                  const id = Number(row.zone_id);
+                  const active = selectedId === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={active}
+                      data-zone={id}
+                      onClick={() => setSelectedId(id)}
+                      className="min-w-0 rounded border p-2 text-left text-xs"
+                      style={{
+                        borderColor: active ? 'var(--text)' : 'var(--border)',
+                        background: active ? 'var(--text)' : 'var(--panel)',
+                        color: active ? 'var(--panel)' : 'var(--text)',
+                      }}
+                    >
+                      <span className="block font-medium">{index + 1} · {row.zone}</span>
+                      <span className="tabular-nums">{Number(row.trips).toLocaleString('en-US')} pickups</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
           <MapCanvas
             testId="map-choropleth"
             height={420}

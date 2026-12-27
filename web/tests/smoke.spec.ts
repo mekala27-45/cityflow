@@ -337,6 +337,20 @@ test.describe('cityflow dashboard', () => {
     expect(totals[0]).toBeGreaterThan(totals[1]!);
     const tile = page.getByTestId('kpi-trips-value');
     const before = await tile.innerText();
+    const leaders = map.getByRole('group', { name: 'Busiest mapped pickup zones' }).getByRole('button');
+    await expect(leaders).toHaveCount(3);
+    const counts = (await leaders.allInnerTexts()).map((text) =>
+      Number(text.match(/([\d,]+) pickups/)?.[1]?.replaceAll(',', '')),
+    );
+    expect(counts[0]).toBeGreaterThanOrEqual(counts[1]!);
+    expect(counts[1]).toBeGreaterThanOrEqual(counts[2]!);
+    const first = leaders.first();
+    await first.click();
+    await expect(first).toHaveAttribute('aria-pressed', 'true');
+    await expect(picker).toHaveValue((await first.getAttribute('data-zone'))!);
+    await expect(output).toHaveText(counts[0]!.toLocaleString('en-US') + ' pickups');
+    await expect(tile).toHaveText(before);
+    await map.getByRole('button', { name: 'Clear pin' }).click();
     await picker.press('ArrowDown');
     await expect(picker).not.toHaveValue('');
     await picker.selectOption('132');
